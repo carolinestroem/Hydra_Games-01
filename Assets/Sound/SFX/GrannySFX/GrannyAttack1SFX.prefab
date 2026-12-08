@@ -144,5 +144,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DestroyAfterAudio
   audioSource: {fileID: 52382050484708346}
   activePitchRandomizer: 0
+  deleteAudio: 1
   lowPitch: 1
   highPitch: 1

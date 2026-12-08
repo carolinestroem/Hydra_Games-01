@@ -1,4 +1,6 @@
+using NUnit.Framework;
 using System.Collections;
+using System.Security.Claims;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -28,11 +30,16 @@ public class Granny : MonoBehaviour
 
     [Header("Attack Settings")]
     [SerializeField]
-    private GameObject explosionPrefab;
-    [SerializeField]
-    private float explodeRange;
-    [SerializeField]
     private float timeBeforeAttack;
+    [SerializeField]
+    private GameObject attackHitbox;
+    [SerializeField]
+    private float attackHitbixDistance;
+    [SerializeField]
+    private float attackWaitTime;
+    private bool canAttack = true;
+    [SerializeField]
+    private GameObject[] grannyAttackSFX;
 
     [Header("Health And Damage")]
     [SerializeField]
@@ -75,9 +82,14 @@ public class Granny : MonoBehaviour
             agent.destination = playerTransform.position;
             float distanceToPlayer = Vector2.Distance(transform.position, playerTransform.position);
 
-            if (distanceToPlayer <= attackRange)
+            if (distanceToPlayer <= attackRange && canAttack)
             {
+                agent.isStopped = true;
                 StartCoroutine(Attack());
+            }
+            else
+            {
+                agent.isStopped = false;
             }
         }
     }
@@ -86,22 +98,16 @@ public class Granny : MonoBehaviour
     {
         Vector2 movementVelocity = Vector2.zero;
 
-        // Keep the NavMeshAgent synced with the Rigidbody2D
         agent.nextPosition = transform.position;
 
         if (playerDetected && !isAttacking)
         {
-            agent.isStopped = false;
-
             Vector3 desiredVelocity = agent.desiredVelocity;
             movementVelocity = new Vector2(desiredVelocity.x, desiredVelocity.y);
         }
-        else
-        {
-            agent.isStopped = true;
-        }
 
         rb.linearVelocity = movementVelocity + knockbackVelocity;
+
         knockbackVelocity = Vector2.MoveTowards(knockbackVelocity, Vector2.zero, knockbackDecay * Time.fixedDeltaTime);
     }
 
@@ -124,25 +130,28 @@ public class Granny : MonoBehaviour
     private IEnumerator Attack()
     {
         isAttacking = true;
+        canAttack = false;
         agent.isStopped = true;
 
-        yield return new WaitForSeconds(timeBeforeAttack);
-        RaycastHit2D hit = Physics2D.Raycast(transform.position, (playerTransform.position - transform.position).normalized, explodeRange, ~LayerMask.GetMask("Enemy"));
+        attackHitbox.SetActive(true);
 
-        if (hit.collider != null && hit.collider.CompareTag("Player"))
-        {
-            playerController.DamageByExplosion(transform.position);
-        }
+        Vector2 direction = playerTransform.position - transform.position;
+        float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+        direction.Normalize();
 
-        yield return new WaitForSeconds(0.1f);
+        attackHitbox.transform.position = transform.position;
+        attackHitbox.transform.rotation = Quaternion.Euler(0, 0, angle);
+        attackHitbox.transform.position += (Vector3)(direction * attackHitbixDistance);
 
-        Instantiate(explosionPrefab, transform.position, Quaternion.Euler(0, 0, 0));
-        Destroy(gameObject);
-    }
+        Instantiate(grannyAttackSFX[Random.Range(0, grannyAttackSFX.Length)], transform.position, Quaternion.Euler(0f, 0f, 90f));
 
-    private void OnDrawGizmos()
-    {
-        Gizmos.color = Color.red;
-        Gizmos.DrawWireSphere(transform.position, explodeRange);
+        yield return new WaitForSeconds(0.2f);
+        attackHitbox.SetActive(false);
+
+        yield return new WaitForSeconds(attackWaitTime);
+
+        canAttack = true;
+        isAttacking = false;
+        agent.isStopped = false;
     }
 }
