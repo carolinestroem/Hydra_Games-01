@@ -1385,8 +1385,8 @@ GameObject:
   m_Component:
   - component: {fileID: 256167168}
   - component: {fileID: 256167172}
-  - component: {fileID: 256167173}
   - component: {fileID: 256167171}
+  - component: {fileID: 256167173}
   - component: {fileID: 256167170}
   - component: {fileID: 256167169}
   m_Layer: 7
